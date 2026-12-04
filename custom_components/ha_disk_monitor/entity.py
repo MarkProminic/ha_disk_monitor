@@ -48,7 +48,7 @@ class DiskEntity(CoordinatorEntity[DiskMonitorCoordinator]):
             model=disk.get("model"),
             serial_number=self.serial,
             sw_version=disk.get("firmware"),
-            via_device=(DOMAIN, host_device_id(self.coordinator.entry.entry_id)),
+            via_device_id=self.coordinator.host_device_id,
         )
 
 
@@ -79,7 +79,7 @@ class PoolEntity(CoordinatorEntity[DiskMonitorCoordinator]):
             name=f"{self.coordinator.data[DATA_HOSTNAME]} {self.pool_name}",
             manufacturer=MANUFACTURER,
             model="ZFS pool",
-            via_device=(DOMAIN, host_device_id(self.coordinator.entry.entry_id)),
+            via_device_id=self.coordinator.host_device_id,
         )
 
 

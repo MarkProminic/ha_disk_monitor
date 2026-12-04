@@ -75,16 +75,27 @@ class DiskMonitorCoordinator(DataUpdateCoordinator[dict]):
         super().__init__(hass, _LOGGER, name=f"{DOMAIN} {entry.title}", update_interval=None)
         self.entry = entry
         self.client = client
+        self.host_device_id: str | None = None
         self.known_disks: set[str] = set()
         self.known_pools: set[str] = set()
         self.notified: set[str] = set()
         self.store = Store(hass, 1, f"{DOMAIN}_{entry.entry_id}_problems")
 
     async def async_load_state(self) -> None:
-        """Load the problems already notified."""
+        """Load the problems already notified and the disks and pools the device registry holds."""
         data = await self.store.async_load()
         if data:
             self.notified = set(data.get("problems", []))
+        disk_prefix = disk_device_id(self.entry.entry_id, "")
+        pool_prefix = pool_device_id(self.entry.entry_id, "")
+        for device in dr.async_entries_for_config_entry(dr.async_get(self.hass), self.entry.entry_id):
+            for domain, identifier in device.identifiers:
+                if domain != DOMAIN:
+                    continue
+                if identifier.startswith(disk_prefix):
+                    self.known_disks.add(identifier.removeprefix(disk_prefix))
+                elif identifier.startswith(pool_prefix):
+                    self.known_pools.add(identifier.removeprefix(pool_prefix))
 
     async def async_seed(self) -> None:
         """Fetch the current report once so the entities exist before the stream opens."""
@@ -129,7 +140,7 @@ class DiskMonitorCoordinator(DataUpdateCoordinator[dict]):
     def _remove_departed(self, departed: set[str], device_id) -> None:
         registry = dr.async_get(self.hass)
         for key in departed:
-            device = registry.async_get_device(identifiers={(DOMAIN, device_id(self.entry.entry_id, key))})
+            device = registry.async_get_device_by_identifier((DOMAIN, device_id(self.entry.entry_id, key)), self.entry.entry_id)
             if device:
                 registry.async_remove_device(device.id)
 

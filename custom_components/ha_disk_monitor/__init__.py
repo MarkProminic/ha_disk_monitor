@@ -5,11 +5,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, ConfigEntryNotReady
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .api import DiskAgentAuthError, DiskAgentClient, DiskAgentError
-from .const import CONF_API_KEY, CONF_HOST, CONF_PORT, CONF_USE_SSL, CONF_VERIFY_SSL, DOMAIN
-from .coordinator import DiskMonitorCoordinator
+from .const import CONF_API_KEY, CONF_HOST, CONF_PORT, CONF_USE_SSL, CONF_VERIFY_SSL, DATA_HOSTNAME, DOMAIN, MANUFACTURER
+from .coordinator import DiskMonitorCoordinator, host_device_id
 
 PLATFORMS: list[Platform] = [Platform.BINARY_SENSOR, Platform.SENSOR]
 
@@ -32,6 +33,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         raise ConfigEntryAuthFailed(str(err)) from err
     except DiskAgentError as err:
         raise ConfigEntryNotReady(str(err)) from err
+    host = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, host_device_id(entry.entry_id))},
+        name=coordinator.data[DATA_HOSTNAME],
+        manufacturer=MANUFACTURER,
+        model="disk-agent host",
+    )
+    coordinator.host_device_id = host.id
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_create_background_task(hass, coordinator.async_run(), f"{DOMAIN} {entry.title} events")

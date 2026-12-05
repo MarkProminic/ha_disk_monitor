@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.2](https://github.com/MarkProminic/ha_disk_monitor/compare/v0.3.1...v0.3.2) (2026-12-05)
+
+
+### Bug Fixes
+
+* remove stale disk and pool devices at start and use the current device registry calls ([7f4ca76](https://github.com/MarkProminic/ha_disk_monitor/commit/7f4ca7654543eb87413f847ac88befb0b1c3714f))
+
 ## [0.3.1](https://github.com/MarkProminic/ha_disk_monitor/compare/v0.3.0...v0.3.1) (2026-10-26)
 
 
